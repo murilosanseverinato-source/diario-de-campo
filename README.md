@@ -26,6 +26,8 @@ Aplicativo móvel em React Native com Expo para registrar observações com foto
 
 Use um celular físico para testar câmera, GPS e bússola. O sensor magnético normalmente não funciona no emulador. Para Android/iOS, o projeto também pode gerar os diretórios nativos com `npx expo prebuild` e então ser compilado com EAS ou ferramentas nativas.
 
+O site publicado no Vercel é uma versão web complementar. Ela guarda as fotos e os registros no armazenamento local do navegador; o rumo da bússola depende dos sensores nativos e pode aparecer como indisponível no navegador.
+
 ## Uso
 
 1. Toque em **Novo registro**.

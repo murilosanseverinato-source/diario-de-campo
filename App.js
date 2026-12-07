@@ -77,6 +77,17 @@ function dateLabel(seconds) {
   });
 }
 
+async function keepWebPhoto(uri) {
+  const response = await fetch(uri);
+  const image = await response.blob();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('Não foi possível guardar a imagem no navegador.'));
+    reader.readAsDataURL(image);
+  });
+}
+
 function showPermissionHelp({ title, body, onContinue }) {
   Alert.alert(title, body, [
     { text: 'Agora não', style: 'cancel' },
@@ -134,12 +145,15 @@ export default function App({ page = 'list', recordId = null }) {
   }
 
   function openSettingsPrompt(permissionName) {
+    const web = Platform.OS === 'web';
     Alert.alert(
       'Permissão necessária',
-      `O Diário de Campo precisa de acesso a ${permissionName} para registrar a ocorrência. Você pode liberar o acesso nas configurações do aparelho.`,
+      web
+        ? `O navegador bloqueou o acesso a ${permissionName}. Abra as permissões do site no menu do navegador e permita o acesso.`
+        : `O Diário de Campo precisa de acesso a ${permissionName} para registrar a ocorrência. Você pode liberar o acesso nas configurações do aparelho.`,
       [
-        { text: 'Fechar', style: 'cancel' },
-        { text: 'Abrir configurações', onPress: () => Linking.openSettings() },
+        { text: web ? 'Entendi' : 'Fechar', style: 'cancel' },
+        ...(!web ? [{ text: 'Abrir configurações', onPress: () => Linking.openSettings() }] : []),
       ],
     );
   }
@@ -161,12 +175,14 @@ export default function App({ page = 'list', recordId = null }) {
     });
     if (!explained) return;
     try {
-      const permission = camera
-        ? await ImagePicker.requestCameraPermissionsAsync()
-        : await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted && permission.accessPrivileges !== 'limited') {
-        openSettingsPrompt(camera ? 'a câmera' : 'a galeria de fotos');
-        return;
+      if (Platform.OS !== 'web') {
+        const permission = camera
+          ? await ImagePicker.requestCameraPermissionsAsync()
+          : await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!permission.granted && permission.accessPrivileges !== 'limited') {
+          openSettingsPrompt(camera ? 'a câmera' : 'a galeria de fotos');
+          return;
+        }
       }
       const result = camera
         ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8, allowsEditing: false })
@@ -219,14 +235,19 @@ export default function App({ page = 'list', recordId = null }) {
     setSaving(true);
     try {
       const id = String(Date.now());
-      const directory = `${FileSystem.documentDirectory}fotos/`;
-      await FileSystem.makeDirectoryAsync(directory, { intermediates: true }).catch(() => {});
-      const extension = photoUri.split('.').pop()?.split('?')[0] || 'jpg';
-      const savedPhoto = `${directory}${id}.${extension}`;
-      await FileSystem.copyAsync({ from: photoUri, to: savedPhoto });
+      let savedPhoto = photoUri;
+      if (Platform.OS === 'web') {
+        savedPhoto = await keepWebPhoto(photoUri);
+      } else {
+        const directory = `${FileSystem.documentDirectory}fotos/`;
+        await FileSystem.makeDirectoryAsync(directory, { intermediates: true }).catch(() => {});
+        const extension = photoUri.split('.').pop()?.split('?')[0] || 'jpg';
+        savedPhoto = `${directory}${id}.${extension}`;
+        await FileSystem.copyAsync({ from: photoUri, to: savedPhoto });
+      }
       const location = await captureLocation();
       if (location === null) {
-        await FileSystem.deleteAsync(savedPhoto, { idempotent: true });
+        if (Platform.OS !== 'web') await FileSystem.deleteAsync(savedPhoto, { idempotent: true });
         setSaving(false);
         return;
       }
@@ -271,7 +292,7 @@ export default function App({ page = 'list', recordId = null }) {
           try {
             const next = records.filter((item) => item.id !== record.id);
             await persist(next);
-            await FileSystem.deleteAsync(record.foto, { idempotent: true }).catch(() => {});
+            if (Platform.OS !== 'web') await FileSystem.deleteAsync(record.foto, { idempotent: true }).catch(() => {});
             router.replace('/');
           } catch {
             Alert.alert('Não foi possível excluir', 'Tente novamente.');
