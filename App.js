@@ -18,6 +18,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
+import { useRouter } from 'expo-router';
 
 const STORAGE_KEY = '@diario-de-campo/registros-v1';
 const COLORS = {
@@ -76,18 +77,17 @@ function dateLabel(seconds) {
   });
 }
 
-function PermissionHelp({ title, body, onContinue }) {
+function showPermissionHelp({ title, body, onContinue }) {
   Alert.alert(title, body, [
     { text: 'Agora não', style: 'cancel' },
     { text: 'Continuar', onPress: onContinue },
-  ]);
+  ], { cancelable: false });
 }
 
-export default function App() {
+export default function App({ page = 'list', recordId = null }) {
+  const router = useRouter();
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [screen, setScreen] = useState('list');
-  const [selectedId, setSelectedId] = useState(null);
   const [photoUri, setPhotoUri] = useState(null);
   const [photoOrigin, setPhotoOrigin] = useState(null);
   const [photoHeading, setPhotoHeading] = useState(null);
@@ -96,7 +96,8 @@ export default function App() {
   const [headingError, setHeadingError] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const selected = useMemo(() => records.find((record) => record.id === selectedId), [records, selectedId]);
+  const screen = page;
+  const selected = useMemo(() => records.find((record) => record.id === recordId), [records, recordId]);
 
   useEffect(() => {
     let active = true;
@@ -113,8 +114,6 @@ export default function App() {
     if (screen !== 'new') return undefined;
     let active = true;
     let subscription;
-    setHeading(null);
-    setHeadingError(false);
     Location.watchHeadingAsync((result) => {
       if (!active) return;
       const value = result.trueHeading >= 0 ? result.trueHeading : result.magHeading;
@@ -157,17 +156,18 @@ export default function App() {
           { text: 'Agora não', style: 'cancel', onPress: () => resolve(false) },
           { text: 'Continuar', onPress: () => resolve(true) },
         ],
+        { cancelable: false },
       );
     });
     if (!explained) return;
-    const permission = camera
-      ? await ImagePicker.requestCameraPermissionsAsync()
-      : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted && permission.accessPrivileges !== 'limited') {
-      openSettingsPrompt(camera ? 'a câmera' : 'a galeria de fotos');
-      return;
-    }
     try {
+      const permission = camera
+        ? await ImagePicker.requestCameraPermissionsAsync()
+        : await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted && permission.accessPrivileges !== 'limited') {
+        openSettingsPrompt(camera ? 'a câmera' : 'a galeria de fotos');
+        return;
+      }
       const result = camera
         ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8, allowsEditing: false })
         : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8, allowsEditing: false });
@@ -182,17 +182,22 @@ export default function App() {
   }
 
   async function captureLocation() {
-    const granted = await new Promise((resolve) => PermissionHelp({
+    const granted = await new Promise((resolve) => showPermissionHelp({
       title: 'Usar sua localização?',
       body: 'O local e a precisão do GPS serão salvos junto com a ocorrência. A localização só é consultada quando você toca em Salvar.',
       onContinue: async () => {
-        const permission = await Location.requestForegroundPermissionsAsync();
-        if (permission.status !== 'granted') {
+        try {
+          const permission = await Location.requestForegroundPermissionsAsync();
+          if (permission.status !== 'granted') {
+            openSettingsPrompt('a localização');
+            resolve(null);
+            return;
+          }
+          resolve(true);
+        } catch {
           openSettingsPrompt('a localização');
           resolve(null);
-          return;
         }
-        resolve(true);
       },
     }));
     if (!granted) return null;
@@ -242,7 +247,7 @@ export default function App() {
       setPhotoOrigin(null);
       setPhotoHeading(null);
       setTitle('');
-      setScreen('list');
+      router.replace('/');
     } catch {
       Alert.alert('Não foi possível salvar', 'Confira o espaço disponível no aparelho e tente novamente.');
     } finally {
@@ -255,7 +260,7 @@ export default function App() {
     setPhotoOrigin(null);
     setPhotoHeading(null);
     setTitle('');
-    setScreen('new');
+    router.push('/new');
   }
 
   function deleteRecord(record) {
@@ -267,7 +272,7 @@ export default function App() {
             const next = records.filter((item) => item.id !== record.id);
             await persist(next);
             await FileSystem.deleteAsync(record.foto, { idempotent: true }).catch(() => {});
-            setScreen('list');
+            router.replace('/');
           } catch {
             Alert.alert('Não foi possível excluir', 'Tente novamente.');
           }
@@ -283,7 +288,7 @@ export default function App() {
 
   const topBar = (backLabel = 'Diário de campo') => (
     <View style={styles.topBar}>
-      {screen !== 'list' && <Pressable onPress={() => setScreen(screen === 'detail' ? 'list' : 'list')}><Text style={styles.backText}>‹  Voltar</Text></Pressable>}
+      {screen !== 'list' && <Pressable onPress={() => router.back()}><Text style={styles.backText}>‹  Voltar</Text></Pressable>}
       <Text style={styles.topBrand}>{backLabel}</Text>
       <Text style={styles.topMark}>DC</Text>
     </View>
@@ -315,7 +320,7 @@ export default function App() {
                 <Text style={styles.muted}>Toque em “Novo registro” para fotografar uma observação ou escolher uma imagem da galeria.</Text>
               </View>
             ) : records.map((record) => (
-              <Pressable key={record.id} style={styles.recordCard} onPress={() => { setSelectedId(record.id); setScreen('detail'); }}>
+              <Pressable key={record.id} style={styles.recordCard} onPress={() => router.push({ pathname: '/record/[id]', params: { id: record.id } })}>
                 <Image source={{ uri: record.foto }} style={styles.thumbnail} />
                 <View style={styles.recordInfo}>
                   <Text style={styles.recordTitle} numberOfLines={1}>{record.titulo}</Text>

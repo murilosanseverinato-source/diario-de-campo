@@ -20,6 +20,12 @@
         {
           "locationWhenInUsePermission": "A localização registra onde a ocorrência foi observada."
         }
+      ],
+      [
+        "expo-router",
+        {
+          "root": "src/app"
+        }
       ]
     ],
     "ios": {

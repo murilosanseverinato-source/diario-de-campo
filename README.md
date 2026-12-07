@@ -10,6 +10,7 @@ Aplicativo móvel em React Native com Expo para registrar observações com foto
 ## Tecnologias
 
 - Expo e React Native
+- Expo Router para navegação entre lista, novo registro e detalhe
 - `expo-image-picker` para câmera e galeria
 - `expo-location` para GPS e leitura ao vivo do rumo
 - AsyncStorage para persistir a lista em JSON
@@ -19,7 +20,7 @@ Aplicativo móvel em React Native com Expo para registrar observações com foto
 
 1. Instale Node.js e o aplicativo Expo Go no celular.
 2. Abra a pasta `diario-de-campo` no terminal.
-3. Execute `npm install` (se ainda não houver `node_modules`).
+3. Execute `npm ci` para instalar as dependências do projeto.
 4. Execute `npx expo start`.
 5. Leia o QR code com o Expo Go. O computador e o celular precisam estar na mesma rede.
 
