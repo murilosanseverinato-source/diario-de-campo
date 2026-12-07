@@ -368,7 +368,11 @@ export default function App({ page = 'list', recordId = null }) {
                 maxLength={80}
                 returnKeyType="done"
               />
-              <Text style={styles.hint}>A posição e o rumo são coletados no momento em que você salva.</Text>
+              <Text style={styles.hint}>
+                {photoOrigin === 'camera'
+                  ? 'A posição é obtida ao salvar; o rumo fica registrado junto à foto.'
+                  : 'A posição e o rumo são coletados no momento em que você salva.'}
+              </Text>
               <Button title={saving ? 'Salvando…' : 'Salvar registro'} onPress={saveRecord} disabled={saving} />
               {saving && <ActivityIndicator style={styles.savingSpinner} color={COLORS.green} />}
             </ScrollView>
@@ -390,7 +394,11 @@ export default function App({ page = 'list', recordId = null }) {
               <DataRow label="RUMO" value={selected.rumo == null ? 'Bússola indisponível' : `${directionFor(selected.rumo)} · ${selected.rumo.toFixed(1)}°`} />
               <DataRow label="FOTO DE" value={selected.origem === 'camera' ? 'Câmera' : 'Galeria'} last />
             </View>
-            <Text style={styles.hint}>Localização e rumo correspondem ao momento do registro e salvamento.</Text>
+            <Text style={styles.hint}>
+              {selected.origem === 'camera'
+                ? 'O rumo foi capturado junto à foto. A posição corresponde ao momento do salvamento.'
+                : 'A posição e o rumo correspondem ao momento do salvamento da foto escolhida na galeria.'}
+            </Text>
             {selected.latitude != null && <Button title="Ver posição no mapa" secondary onPress={() => openMap(selected)} />}
             <Button title="Excluir registro" danger secondary onPress={() => deleteRecord(selected)} />
           </ScrollView>
