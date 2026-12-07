@@ -7,14 +7,9 @@
 
 ## Repositório do projeto
 
-Link combinado para o repositório: https://github.com/murilosanseverinato-source/diario-de-campo
+Repositório público criado e código enviado pela branch `main`:
 
-**Status:** o repositório remoto ainda precisa ser criado. Esta sessão não tem uma ferramenta de criação de repositórios e o navegador conectado está indisponível. O projeto está pronto e versionado localmente; depois de criar o repositório vazio com esse nome na conta GitHub, publique a pasta `diario-de-campo` com:
-
-```bash
-git remote add origin https://github.com/murilosanseverinato-source/diario-de-campo.git
-git push -u origin main
-```
+[github.com/murilosanseverinato-source/diario-de-campo](https://github.com/murilosanseverinato-source/diario-de-campo)
 
 ## Arquivos da atividade
 
